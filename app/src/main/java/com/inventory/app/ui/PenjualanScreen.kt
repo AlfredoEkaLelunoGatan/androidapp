@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.inventory.app.InventoryViewModel
 import com.inventory.app.data.Barang
 import com.inventory.app.data.Penjualan
+import com.inventory.app.data.rupiah
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -150,6 +151,10 @@ private fun PenjualanCard(p: Penjualan, onEdit: () -> Unit, onDelete: () -> Unit
                     Text(p.kdTrans, style = MaterialTheme.typography.titleMedium)
                     Text(p.tgl, style = MaterialTheme.typography.bodySmall)
                     Text("${p.kode} - ${p.namaBarang}", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "${rupiah(p.harga)} x ${p.jml} = ${rupiah(p.total)}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
                 Text(
                     "Qty: ${p.jml}",
@@ -183,6 +188,17 @@ private fun PenjualanFormDialog(
     val selected = barangList.firstOrNull { it.kode == kodeBrg }
     val options = barangList.map { "${it.kode} - ${it.nama}" }
     val stokInfo = if (selected != null) "Stok Tersedia: ${selected.stok} ${selected.satuan}" else "Stok Tersedia: -"
+    // Edit dengan barang yang sama memakai harga transaksi lama; selain itu harga barang saat ini.
+    val hargaSatuan: Long? = when {
+        initial != null && initial.kode == kodeBrg -> initial.harga
+        else -> selected?.harga
+    }
+    val qtyInput = jml.trim().toIntOrNull() ?: 0
+    val hargaInfo = if (hargaSatuan != null) {
+        "Harga Satuan: ${rupiah(hargaSatuan)} | Total: ${rupiah(hargaSatuan * qtyInput)}"
+    } else {
+        "Harga Satuan: -"
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -223,6 +239,11 @@ private fun PenjualanFormDialog(
                 }
                 Text(
                     stokInfo,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Text(
+                    hargaInfo,
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge
                 )

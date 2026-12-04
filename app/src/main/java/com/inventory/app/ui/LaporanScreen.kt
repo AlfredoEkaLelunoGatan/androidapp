@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.inventory.app.DEFAULT_USER
 import com.inventory.app.InventoryViewModel
+import com.inventory.app.data.rupiah
 import com.inventory.app.report.PdfReport
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -62,6 +63,8 @@ fun LaporanScreen(vm: InventoryViewModel, showMessage: (String) -> Unit) {
     val stamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
     val totalStok = vm.barang.sumOf { it.stok }
     val totalTerjual = vm.penjualan.sumOf { it.jml }
+    val nilaiStok: Long = vm.barang.sumOf { it.stok.toLong() * it.harga }
+    val totalPenjualan: Long = vm.penjualan.sumOf { it.total }
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -74,7 +77,7 @@ fun LaporanScreen(vm: InventoryViewModel, showMessage: (String) -> Unit) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Laporan Data Barang (Stok)", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Total Jenis Barang: ${vm.barang.size} | Total Seluruh Stok: $totalStok",
+                        "Total Jenis Barang: ${vm.barang.size} | Total Seluruh Stok: $totalStok\nTotal Nilai Persediaan: ${rupiah(nilaiStok)}",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Button(onClick = {
@@ -91,7 +94,7 @@ fun LaporanScreen(vm: InventoryViewModel, showMessage: (String) -> Unit) {
         items(vm.barang, key = { "b_" + it.kode }) { b ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${b.kode} - ${b.nama}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text("${b.stok} ${b.satuan}", style = MaterialTheme.typography.bodyMedium)
+                Text("${b.stok} ${b.satuan} @ ${rupiah(b.harga)}", style = MaterialTheme.typography.bodyMedium)
             }
         }
 
@@ -101,7 +104,7 @@ fun LaporanScreen(vm: InventoryViewModel, showMessage: (String) -> Unit) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Laporan Transaksi Penjualan", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Total Transaksi: ${vm.penjualan.size} | Total Barang Terjual: $totalTerjual",
+                        "Total Transaksi: ${vm.penjualan.size} | Total Barang Terjual: $totalTerjual\nTotal Nilai Penjualan: ${rupiah(totalPenjualan)}",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Button(onClick = {
@@ -121,7 +124,7 @@ fun LaporanScreen(vm: InventoryViewModel, showMessage: (String) -> Unit) {
                     Text("${p.kdTrans} (${p.tgl})", style = MaterialTheme.typography.bodyMedium)
                     Text("${p.kode} - ${p.namaBarang}", style = MaterialTheme.typography.bodySmall)
                 }
-                Text("Qty: ${p.jml}", style = MaterialTheme.typography.bodyMedium)
+                Text("${p.jml} x ${rupiah(p.harga)}", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

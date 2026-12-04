@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.inventory.app.InventoryViewModel
 import com.inventory.app.data.Barang
+import com.inventory.app.data.rupiah
 
 private val SATUAN_OPTIONS = listOf("Pcs", "Unit", "Box", "Pack", "Kg", "Meter")
 
@@ -101,11 +102,11 @@ fun BarangScreen(vm: InventoryViewModel, showMessage: (String) -> Unit) {
         BarangFormDialog(
             initial = target,
             onDismiss = { showForm = false },
-            onSubmit = { kode, nama, satuan, stok ->
+            onSubmit = { kode, nama, satuan, stok, harga ->
                 val err = if (target == null) {
-                    vm.tambahBarang(kode, nama, satuan, stok)
+                    vm.tambahBarang(kode, nama, satuan, stok, harga)
                 } else {
-                    vm.updateBarang(kode, nama, satuan, stok)
+                    vm.updateBarang(kode, nama, satuan, stok, harga)
                 }
                 if (err == null) {
                     showMessage(
@@ -142,6 +143,7 @@ private fun BarangCard(b: Barang, onEdit: () -> Unit, onDelete: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(b.nama, style = MaterialTheme.typography.titleMedium)
                     Text("Kode: ${b.kode}", style = MaterialTheme.typography.bodySmall)
+                    Text("Harga: ${rupiah(b.harga)}", style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
                     "${b.stok} ${b.satuan}",
@@ -163,12 +165,13 @@ private fun BarangCard(b: Barang, onEdit: () -> Unit, onDelete: () -> Unit) {
 private fun BarangFormDialog(
     initial: Barang?,
     onDismiss: () -> Unit,
-    onSubmit: (kode: String, nama: String, satuan: String, stok: Int) -> String?
+    onSubmit: (kode: String, nama: String, satuan: String, stok: Int, harga: Long) -> String?
 ) {
     var kode by rememberSaveable { mutableStateOf(initial?.kode ?: "") }
     var nama by rememberSaveable { mutableStateOf(initial?.nama ?: "") }
     var satuan by rememberSaveable { mutableStateOf(initial?.satuan ?: "") }
     var stok by rememberSaveable { mutableStateOf(initial?.stok?.toString() ?: "") }
+    var harga by rememberSaveable { mutableStateOf(initial?.harga?.toString() ?: "") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -209,6 +212,14 @@ private fun BarangFormDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = harga,
+                    onValueChange = { harga = it },
+                    label = { Text("Harga Satuan (Rp)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -220,7 +231,8 @@ private fun BarangFormDialog(
                 val n = nama.trim()
                 val s = satuan.trim()
                 val st = stok.trim()
-                if (k.isEmpty() || n.isEmpty() || s.isEmpty() || st.isEmpty()) {
+                val hg = harga.trim()
+                if (k.isEmpty() || n.isEmpty() || s.isEmpty() || st.isEmpty() || hg.isEmpty()) {
                     error = "Semua field wajib diisi!"
                     return@TextButton
                 }
@@ -233,7 +245,16 @@ private fun BarangFormDialog(
                     error = "Jumlah stok tidak boleh bernilai negatif!"
                     return@TextButton
                 }
-                error = onSubmit(k, n, s, jml)
+                val hrg = hg.toLongOrNull()
+                if (hrg == null) {
+                    error = "Harga harus berupa angka bulat (tanpa titik/koma)!"
+                    return@TextButton
+                }
+                if (hrg < 0) {
+                    error = "Harga tidak boleh bernilai negatif!"
+                    return@TextButton
+                }
+                error = onSubmit(k, n, s, jml, hrg)
             }) { Text("Simpan") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }

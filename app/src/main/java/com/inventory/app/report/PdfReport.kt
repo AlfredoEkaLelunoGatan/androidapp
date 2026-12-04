@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.inventory.app.data.Barang
 import com.inventory.app.data.Penjualan
+import com.inventory.app.data.rupiah
 import java.io.OutputStream
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -28,14 +29,19 @@ object PdfReport {
 
     fun barang(rows: List<Barang>, user: String, out: OutputStream) {
         val total = rows.sumOf { it.stok }
+        val nilai: Long = rows.sumOf { it.stok.toLong() * it.harga }
         render(
             title = "LAPORAN DATA STOK BARANG",
-            headers = listOf("Kode Barang", "Nama Barang", "Satuan", "Stok"),
-            weights = listOf(30f, 90f, 40f, 30f),
-            aligns = listOf(Align.C, Align.L, Align.C, Align.R),
-            rows = rows.map { listOf(it.kode, it.nama, it.satuan, it.stok.toString()) },
-            summaryLabel = "Total Seluruh Stok (${rows.size} jenis barang)",
-            summaryValue = total.toString(),
+            headers = listOf("Kode Barang", "Nama Barang", "Satuan", "Harga Satuan", "Stok"),
+            weights = listOf(28f, 62f, 24f, 40f, 24f),
+            aligns = listOf(Align.C, Align.L, Align.C, Align.R, Align.R),
+            rows = rows.map {
+                listOf(it.kode, it.nama, it.satuan, rupiah(it.harga), it.stok.toString())
+            },
+            summaries = listOf(
+                "Total Seluruh Stok (${rows.size} jenis barang)" to total.toString(),
+                "Total Nilai Persediaan" to rupiah(nilai)
+            ),
             signRole = "Petugas Inventori,",
             signName = user,
             out = out
@@ -44,14 +50,22 @@ object PdfReport {
 
     fun penjualan(rows: List<Penjualan>, user: String, out: OutputStream) {
         val total = rows.sumOf { it.jml }
+        val nilai: Long = rows.sumOf { it.total }
         render(
             title = "LAPORAN DATA TRANSAKSI PENJUALAN",
-            headers = listOf("Kode Transaksi", "Tanggal", "Kode Barang", "Nama Barang", "Qty Terjual"),
-            weights = listOf(35f, 30f, 30f, 65f, 30f),
-            aligns = listOf(Align.C, Align.C, Align.C, Align.L, Align.R),
-            rows = rows.map { listOf(it.kdTrans, it.tgl, it.kode, it.namaBarang, it.jml.toString()) },
-            summaryLabel = "Total Seluruh Qty Terjual (${rows.size} transaksi)",
-            summaryValue = total.toString(),
+            headers = listOf("Kode Trans", "Tanggal", "Kode Brg", "Nama Barang", "Harga", "Qty", "Total"),
+            weights = listOf(26f, 27f, 22f, 45f, 29f, 13f, 33f),
+            aligns = listOf(Align.C, Align.C, Align.C, Align.L, Align.R, Align.R, Align.R),
+            rows = rows.map {
+                listOf(
+                    it.kdTrans, it.tgl, it.kode, it.namaBarang,
+                    rupiah(it.harga), it.jml.toString(), rupiah(it.total)
+                )
+            },
+            summaries = listOf(
+                "Total Seluruh Qty Terjual (${rows.size} transaksi)" to total.toString(),
+                "Total Nilai Penjualan" to rupiah(nilai)
+            ),
             signRole = "Petugas Penjualan,",
             signName = user,
             out = out
@@ -141,8 +155,7 @@ object PdfReport {
         weights: List<Float>,
         aligns: List<Align>,
         rows: List<List<String>>,
-        summaryLabel: String,
-        summaryValue: String,
+        summaries: List<Pair<String, String>>,
         signRole: String,
         signName: String,
         out: OutputStream
@@ -183,14 +196,15 @@ object PdfReport {
             y += ROW_H
         }
 
-        // Baris ringkasan
-        if (y + ROW_H > CONTENT_BOTTOM) newPage(true)
-        run {
+        // Baris ringkasan: nilai menempati dua kolom terakhir agar muat untuk angka rupiah besar
+        for ((label, value) in summaries) {
+            if (y + ROW_H > CONTENT_BOTTOM) newPage(true)
             val yy = y
-            val labelW = usable - widths.last()
+            val valueW = widths[widths.size - 2] + widths[widths.size - 1]
+            val labelW = usable - valueW
             ops.add { c ->
-                drawCell(c, MARGIN, yy, labelW, summaryLabel, Align.R, boldPaint, null)
-                drawCell(c, MARGIN + labelW, yy, widths.last(), summaryValue, Align.R, boldPaint, null)
+                drawCell(c, MARGIN, yy, labelW, label, Align.R, boldPaint, null)
+                drawCell(c, MARGIN + labelW, yy, valueW, value, Align.R, boldPaint, null)
             }
             y += ROW_H
         }

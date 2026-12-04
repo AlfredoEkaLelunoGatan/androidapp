@@ -45,11 +45,11 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun tambahBarang(kode: String, nama: String, satuan: String, stok: Int): String? =
-        op { db.tambahBarang(kode, nama, satuan, stok) }
+    fun tambahBarang(kode: String, nama: String, satuan: String, stok: Int, harga: Long): String? =
+        op { db.tambahBarang(kode, nama, satuan, stok, harga) }
 
-    fun updateBarang(kode: String, nama: String, satuan: String, stok: Int): String? =
-        op { db.updateBarang(kode, nama, satuan, stok) }
+    fun updateBarang(kode: String, nama: String, satuan: String, stok: Int, harga: Long): String? =
+        op { db.updateBarang(kode, nama, satuan, stok, harga) }
 
     fun hapusBarang(kode: String): String? = op { db.hapusBarang(kode) }
 
